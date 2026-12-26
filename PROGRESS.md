@@ -4,9 +4,10 @@
 Final master-prompt continuation. This project is not complete.
 
 ## Cloud deployment preparation
-- Neon pooled PostgreSQL connectivity was previously authenticated over TLS. Render CLI and Vercel dashboard authentication are available; the Render workspace has no services or blueprints, and the free Singapore Docker blueprint validates. Upstash OAuth is now authorized, and the existing Singapore Redis database returned `PONG` in its console CLI. This does not yet verify application-to-Redis connectivity.
+- Neon pooled PostgreSQL connectivity was previously authenticated over TLS. Render CLI and Vercel dashboard authentication are available. Commit `d61eec6` was approved and pushed to `main`; the free Singapore Render blueprint was created for that revision, but its first sync is not approved. It requires seven manual values for database, Redis and CORS configuration. The Vercel project is not created; its API URL depends on the backend deployment.
+- Upstash OAuth is authorized, and the existing Singapore Redis database returned `PONG` in its console CLI. This does not yet verify application-to-Redis connectivity.
 - Added Redis TLS configuration, Render blueprint and Vercel SPA routing, alongside previously pending production credential, CI and proxy changes. Backend Docker image built after a transient earlier download failure. Full backend suite: 32 passed, none skipped, against disposable PostgreSQL and Redis; frontend: 12 tests passed and production build passed. Test containers were removed. Public deployment and public application tests have not been performed.
-- The user approved publishing the current changes to `main`; production environment values are not present in the local workspace. No public URLs or cloud costs are claimed.
+- The service was not provisioned because the production database and Redis secrets are not configured. No public application URLs or service costs are claimed; the Render blueprint itself is only a deployment plan.
 
 ## Final functional continuation
 - Implemented a recorded-delivery innings-summary API and dashboard card without inventing absent historical player data. The running backend returned a summary; focused backend summary and grounding tests passed. Player scorecards and AI-generated summaries remain incomplete.

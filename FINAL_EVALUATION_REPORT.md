@@ -2,7 +2,7 @@
 
 **Status: not yet ready for public deployment or a complete mandatory-feature claim.** No numerical rubric score is assigned because the available evidence does not establish every criterion.
 
-Cloud preparation update: Neon pooled PostgreSQL connectivity was authenticated over TLS; Render CLI and Vercel dashboard access are available, and the free Render blueprint validates. Upstash OAuth is authorized and its console CLI returned `PONG`; application-to-Redis connectivity and all public deployment behavior remain unverified. The backend Docker image built, and the latest isolated backend suite passed 32 tests with none skipped; the frontend suite passed 12 tests and its production build passed. No public services were deployed.
+Cloud preparation update: Neon pooled PostgreSQL connectivity was authenticated over TLS; Render CLI and Vercel dashboard access are available. A free Render blueprint was created for the pushed source, but its first sync is paused pending database, Redis and CORS environment values. Upstash OAuth is authorized and its console CLI returned `PONG`; application-to-Redis connectivity and all public deployment behavior remain unverified. The backend Docker image built, and the latest isolated backend suite passed 32 tests with none skipped; the frontend suite passed 12 tests and its production build passed. No public services were deployed.
 
 | Area | Evidence | Remaining work |
 | --- | --- | --- |
