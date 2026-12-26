@@ -1,0 +1,6 @@
+krikbuzz:
+  jwt-secret: ${JWT_SECRET}
+  cors-origins: ${CORS_ORIGINS}
+spring:
+  datasource:
+    password: ${DB_PASSWORD:${DATABASE_PASSWORD:}}

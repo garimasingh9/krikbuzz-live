@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-krikbuzz}
       POSTGRES_USER: ${POSTGRES_USER:-krikbuzz}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes: [postgres_data:/var/lib/postgresql/data]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"], interval: 5s, timeout: 5s, retries: 10 }
   redis:
@@ -17,10 +17,15 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-krikbuzz}
       DATABASE_USERNAME: ${POSTGRES_USER:-krikbuzz}
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz}
-      JWT_SECRET: ${JWT_SECRET:-replace-this-development-secret-with-32-or-more-chars}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      SPRING_PROFILES_ACTIVE: prod
+      AI_EXTERNAL_REQUESTS_ENABLED: 'false'
+      AI_COMMENTARY_ENABLED: 'false'
+      AI_MODERATION_ENABLED: 'false'
       REDIS_HOST: redis
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
-  frontend: { build: ./frontend, ports: ["5173:80"], depends_on: [backend] }
+  frontend: { build: ./frontend, ports: ["127.0.0.1:5173:80"], depends_on: [backend] }
 volumes: { postgres_data: {} }

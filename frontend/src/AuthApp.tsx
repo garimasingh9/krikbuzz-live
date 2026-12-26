@@ -4,7 +4,7 @@ import { ArrowRight, CircleDot, Radio, ShieldCheck, Sparkles } from "lucide-reac
 export type Fan = { id: string; name: string; email: string; role: string };
 type Session = { token: string; fan: Fan };
 type DashboardProps = { token: string; fan: Fan; onLogout: () => void; onExpired: () => void };
-const API = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "" : "http://localhost:8080")).replace(/\/$/, "");
+const API = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 function expiry(token: string): number {
   try {

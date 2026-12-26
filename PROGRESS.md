@@ -3,6 +3,11 @@
 ## Current phase
 Final master-prompt continuation. This project is not complete.
 
+## Cloud deployment preparation
+- Neon pooled PostgreSQL connectivity was previously authenticated over TLS. Render CLI and Vercel dashboard authentication are available; the Render workspace has no services or blueprints, and the free Singapore Docker blueprint validates. Upstash OAuth is now authorized, and the existing Singapore Redis database returned `PONG` in its console CLI. This does not yet verify application-to-Redis connectivity.
+- Added Redis TLS configuration, Render blueprint and Vercel SPA routing, alongside previously pending production credential, CI and proxy changes. Backend Docker image built after a transient earlier download failure. Full backend suite: 32 passed, none skipped, against disposable PostgreSQL and Redis; frontend: 12 tests passed and production build passed. Test containers were removed. Public deployment and public application tests have not been performed.
+- The user approved publishing the current changes to `main`; production environment values are not present in the local workspace. No public URLs or cloud costs are claimed.
+
 ## Final functional continuation
 - Implemented a recorded-delivery innings-summary API and dashboard card without inventing absent historical player data. The running backend returned a summary; focused backend summary and grounding tests passed. Player scorecards and AI-generated summaries remain incomplete.
 - A 120-second, 50-client WebSocket run observed 48 independently read committed deliveries per client, zero missing/duplicates/out-of-order events, no errors or early closes; timestamp-to-receipt p50/p95/p99/max was 145/266/271/271 ms. This does not measure commit latency. A separate single-client disconnect recovered three committed deliveries in order; reconnect under concurrent load remains unverified.

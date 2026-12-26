@@ -3,7 +3,7 @@ import { Mic, Send, Radio } from "lucide-react";
 import type { Fan } from "./AuthApp";
 import "./styles/index.css";
 import { applyCommentary } from "./features/liveFeed";
-const API = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "" : "http://localhost:8080")).replace(/\/$/, "");
+const API = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const WS_BASE = new URL(API || window.location.origin, window.location.origin).origin.replace(/^http/, "ws");
 type Ball = {
   seq: number;

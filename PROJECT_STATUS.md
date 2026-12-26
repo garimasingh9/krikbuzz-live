@@ -2,6 +2,8 @@
 
 This is an incomplete development baseline, not a submission-ready system. Statuses describe evidence from the checked-in source; a source file alone is not proof of working behavior.
 
+Cloud preparation: Neon pooled connectivity was verified over TLS. The Render CLI and Vercel dashboard are authenticated, and the free Singapore Render blueprint validates. Upstash OAuth is authorized and its existing Redis database returned `PONG` through the Upstash console CLI; application connectivity remains unverified. No public deployment has occurred. See `PROGRESS.md` for details.
+
 Latest continuation: the public landing and authenticated dashboard are implemented, with component-level authentication tests. A recorded-delivery innings summary is available; player-level statistics are not yet recorded. A local 120-second 50-client run observed complete ordered delivery of 48 committed events, and a separate single-client reconnect test succeeded. The run does not prove commit-to-client latency or reconnect under load. A real synthetic prediction settled and produced a leaderboard event. Isolated PostgreSQL tests verified concurrent duplicate prediction handling, serialized settlement, and rollback of a delivery transaction. See `docs/test-results/final-functional-continuation.md` for limitations and retained synthetic records.
 
 | Feature | Status | Evidence and remaining work |
