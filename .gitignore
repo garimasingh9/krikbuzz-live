@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+frontend/node_modules
+frontend/dist
+backend/target
+*.log
+*.tmp
+*.pem
+*.key
+*.p12
+*.pfx
+.idea/
+.vscode/
+*.iml
+frontend/*.tsbuildinfo

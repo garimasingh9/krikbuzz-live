@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-krikbuzz}
+      POSTGRES_USER: ${POSTGRES_USER:-krikbuzz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"], interval: 5s, timeout: 5s, retries: 10 }
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10 }
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-krikbuzz}
+      DATABASE_USERNAME: ${POSTGRES_USER:-krikbuzz}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-krikbuzz}
+      JWT_SECRET: ${JWT_SECRET:-replace-this-development-secret-with-32-or-more-chars}
+      REDIS_HOST: redis
+    ports: ["8080:8080"]
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+  frontend: { build: ./frontend, ports: ["5173:80"], depends_on: [backend] }
+volumes: { postgres_data: {} }

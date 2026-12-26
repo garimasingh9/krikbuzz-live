@@ -1,0 +1,5 @@
+package com.krikbuzz.live.entity;
+import jakarta.persistence.*; import java.time.Instant;
+@Entity @Table(name="balls") public class Ball {
+ @Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id; @Column(name="match_id") public String matchId; public long seq; @Column(name="match_cycle") public int matchCycle; public int innings; @Column(name="over_no") public int over; @Column(name="ball_number") public int ballNumber; public int runs; @Column(name="is_legal") public boolean legal; @Column(name="is_wicket") public boolean wicket; public String commentary; @Column(name="commentary_source",nullable=false) public String commentarySource="fallback"; @Column(name="created_at") public Instant createdAt=Instant.now(); @Column(name="score_runs") public Integer scoreRuns; @Column(name="score_wickets") public Integer scoreWickets; @Column(name="score_legal_balls") public Integer scoreLegalBalls; @Column(name="striker_name") public String strikerName; @Column(name="non_striker_name") public String nonStrikerName; @Column(name="bowler_name") public String bowlerName; @Column(name="batter_runs") public Integer batterRuns; public Ball(){}
+}

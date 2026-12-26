@@ -1,0 +1,4 @@
+ALTER TABLE balls ADD COLUMN striker_name VARCHAR(100);
+ALTER TABLE balls ADD COLUMN non_striker_name VARCHAR(100);
+ALTER TABLE balls ADD COLUMN bowler_name VARCHAR(100);
+ALTER TABLE balls ADD COLUMN batter_runs INTEGER;

@@ -1,0 +1,3 @@
+package com.krikbuzz.live.dto;
+import jakarta.validation.constraints.*;
+public final class ApiDtos {private ApiDtos(){} public record Signup(@NotBlank @Email @Size(max=255) String email,@NotBlank @Size(min=8,max=100)String password,@NotBlank @Size(max=100)String name){} public record Login(@NotBlank @Email @Size(max=255) String email,@NotBlank String password){} public record UserView(String id,String email,String name,String role){} public record Auth(String token,UserView user){} public record PredictionRequest(@Min(1)int innings,@Min(0)int over,@NotBlank @Pattern(regexp="0-5|6-10|11\\+")String bucket){} public record ChatRequest(@NotBlank @Size(max=500)String text){} public record AskRequest(@NotBlank @Size(max=400)String question){}}

@@ -1,0 +1,3 @@
+package com.krikbuzz.live.entity;
+import jakarta.persistence.*; import java.time.Instant;
+@Entity @Table(name="predictions") public class Prediction {@Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id; @Column(name="user_id") public String userId; @Column(name="match_id") public String matchId; @Column(name="match_cycle") public int matchCycle; public int innings; @Column(name="over_no") public int over; public String bucket; public Integer points; @Column(name="actual_runs") public Integer actualRuns; @Column(name="actual_bucket") public String actualBucket; @Column(name="scored_at") public Instant scoredAt; public String status="OPEN"; @Column(name="created_at") public Instant createdAt=Instant.now(); public Prediction(){}}

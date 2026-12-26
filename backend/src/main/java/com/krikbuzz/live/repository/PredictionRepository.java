@@ -1,0 +1,2 @@
+package com.krikbuzz.live.repository; import com.krikbuzz.live.entity.Prediction; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*;
+public interface PredictionRepository extends JpaRepository<Prediction,Long>{boolean existsByUserIdAndMatchIdAndMatchCycleAndInningsAndOver(String u,String m,int c,int i,int o); List<Prediction> findByMatchId(String matchId); List<Prediction> findByUserIdAndMatchIdOrderByCreatedAtDesc(String userId,String matchId);}

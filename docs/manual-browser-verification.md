@@ -1,0 +1,14 @@
+# Manual browser verification
+
+Browser automation in this environment could not attach the local tab, so the steps below are not reported as passed. Use the already running backend and frontend, with external AI disabled. Use synthetic accounts; signup, predictions and chat create persistent development records.
+
+1. Open `http://127.0.0.1:5174/` in a private window. Confirm the public landing page has Login and Get Started and shows no scores, commentary, predictions, leaderboard, chat or Ask Match. Open `/dashboard` directly and confirm it redirects to `/login`.
+2. Sign up with a synthetic account. Confirm the dashboard displays the account name and current simulated score; reload and confirm the session is restored. Log out and confirm the landing page appears and `/dashboard` redirects to login. Log in again and confirm the dashboard returns.
+3. Watch the score and ball-by-ball feed change. On Scorecard, switch between innings and batting/bowling, and confirm the selection changes. Older deliveries may explicitly be marked unattributed; current player details appear only in innings recorded with attribution. Check innings summary and prediction history refresh buttons.
+4. Submit a prediction for an available future over and verify it appears in Your predictions. A duplicate for the same over should be rejected. After the over ends, refresh history and check settlement and leaderboard. Avoid relying on a particular simulated outcome.
+5. In a second private browser session, create another synthetic account. Send a harmless test message from each session and confirm both sessions show both messages. Rapidly sending more than five messages in ten seconds should produce a rate-limit error. Ask “What is the current score?” and compare the response with the scoreboard.
+6. Temporarily go offline using browser developer tools, then restore connectivity. Check the reconnect indicator and that new deliveries resume without duplicates. For an expired session, use a deliberately expired test JWT in session storage or wait for expiry; `/dashboard` should redirect to login. Do not paste real tokens or credentials into reports.
+7. Open responsive design mode at widths 320, 375, 390, 768, 1024 and 1440 pixels. Check the landing page, login form and dashboard for horizontal overflow, clipped labels and overlap. Use Tab, Shift+Tab, Enter and Space to check visible focus and operate forms, scorecard controls, prediction choices, chat and logout.
+8. Capture genuine screenshots only after confirming they contain no real account details, credentials or private chat. Record browser version, viewport, observations and failures alongside the screenshots.
+
+These steps do not verify commit-to-client latency, production deployment, AI-provider behavior or multi-instance reliability.
