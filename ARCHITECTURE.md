@@ -23,7 +23,7 @@ Flyway migrations define `users`, `matches`, `balls`, `predictions`, `chat_messa
 
 Clients connect to `/ws?matchId=demo&since=LAST_SEQ`. The ball sequence increases per match across cycles. The server replays committed history, coordinates replay with buffered live notifications and checks for gaps; Redis carries published outbox events. Per-session bounded queues and reconciliation help with slow clients and missed notifications. Retries can produce duplicates, so sequence-aware consumers must tolerate them. Multi-instance failure recovery and ownership fencing need more testing.
 
-`/api/live` is process liveness and is intended for the Render platform check after rollout; `/api/health` checks PostgreSQL and Redis readiness and returns 503 if either is unavailable. The blueprint retains `/api/health` during transition because older deployments do not expose `/api/live`. Once the new deployment is live, update the existing Render health-check path to `/api/live` to avoid restarting a healthy process solely because a dependency is temporarily down. Readiness logs only dependency state transitions and does not print credentials or exception details.
+`/api/live` is process liveness and is used for the Render platform check; `/api/health` checks PostgreSQL and Redis readiness and returns 503 if either is unavailable. Keeping these separate avoids restarting a healthy process solely because an external dependency is temporarily down. Readiness logs only dependency state transitions and does not print credentials or exception details.
 
 ## Predictions and security
 
