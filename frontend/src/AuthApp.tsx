@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleDot, Radio, ShieldCheck, Sparkles, Eye, EyeOff } from "lucide-react";
+import { waitForServer } from "./features/serverAvailability";
 
 export type Fan = { id: string; name: string; email: string; role: string };
 type Session = { token: string; fan: Fan };
@@ -39,6 +40,21 @@ export function AuthApp({ Dashboard }: { Dashboard: React.ComponentType<Dashboar
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const [serverUnavailable, setServerUnavailable] = useState(false);
+  const connection = useRef<AbortController | null>(null);
+  const submitting = useRef(false);
+  useEffect(()=>()=>connection.current?.abort(),[]);
+  useEffect(()=>{connection.current?.abort();},[path]);
+
+  const checkServer = async () => {
+    connection.current?.abort();
+    const controller=new AbortController(); connection.current=controller;
+    setConnecting(true);setServerUnavailable(false);setError("");
+    try {await waitForServer(API,controller.signal);return true;}
+    catch(error) {if(!(error instanceof DOMException && error.name==="AbortError")){setServerUnavailable(true);setError("The match server is unavailable. It may be waking up; please try again.");}return false;}
+    finally {if(connection.current===controller){connection.current=null;setConnecting(false);}}
+  };
 
   const navigate = useCallback((next: string, replace = false) => {
     if (window.location.pathname !== next) window.history[replace ? "replaceState" : "pushState"]({}, "", next);
@@ -79,21 +95,26 @@ export function AuthApp({ Dashboard }: { Dashboard: React.ComponentType<Dashboar
   }, [celebration, verified]);
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting.current) return;
     if (path === "/signup" && (!confirmPassword || password !== confirmPassword)) { setError("Passwords do not match."); return; }
-    setBusy(true); setError("");
+    submitting.current=true; setBusy(true); setError("");
     try {
       const signup = path === "/signup";
-      const response = await fetch(API + `/api/auth/${signup ? "signup" : "login"}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+      if(!await checkServer())return;
+      const post=new AbortController();const deadline=window.setTimeout(()=>post.abort(),15000);
+      let response: Response;
+      try {response = await fetch(API + `/api/auth/${signup ? "signup" : "login"}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal:post.signal,
         body: JSON.stringify(signup ? { name, email, password } : { email, password }),
-      });
+      });} finally {window.clearTimeout(deadline);}
       const data = await response.json().catch(() => ({}));
+      if ([502,503,504].includes(response.status)) {setServerUnavailable(true);throw new Error("The match server is temporarily unavailable. If you signed up, try logging in before submitting again.");}
       if (!response.ok) throw new Error(data.error || `Unable to ${signup ? "sign up" : "log in"}.`);
       if (typeof data.token !== "string" || expiry(data.token) <= Date.now() || !data.user || typeof data.user.name !== "string") throw new Error("Invalid session received. Please try again.");
       sessionStorage.setItem("kb-token", data.token); sessionStorage.setItem("kb-fan", JSON.stringify(data.user));
       setCelebration(signup ? "signup" : "login"); setConfirmPassword(""); setPassword(""); setSession({ token: data.token, fan: data.user }); navigate("/dashboard", true);
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to connect. Please try again."); }
-    finally { setBusy(false); }
+    } catch (err) { if(err instanceof TypeError || (err instanceof DOMException && err.name==="AbortError")){setServerUnavailable(true);setError("Connection lost. If you signed up, try logging in before submitting again.");}else setError(err instanceof Error ? err.message : "Unable to connect. Please try again."); }
+    finally { submitting.current=false;setBusy(false); }
   };
   const link = (event: React.MouseEvent<HTMLAnchorElement>, destination: string) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); setError(""); navigate(destination); } };
   const brand = <a className="landing-brand" href="/" onClick={e => link(e, "/")}><Radio aria-hidden="true" /> Krikbuzz <span>LIVE</span></a>;
@@ -110,7 +131,8 @@ export function AuthApp({ Dashboard }: { Dashboard: React.ComponentType<Dashboar
       <label htmlFor="auth-email">Email<input id="auth-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
       <label htmlFor="auth-password">Password</label><div className="password-control"><input id="auth-password" type={showPassword ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} required minLength={8} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div>
       {signup && <><label htmlFor="auth-confirm">Confirm Password</label><div className="password-control"><input id="auth-confirm" type={showConfirm ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required aria-describedby="password-match" aria-invalid={!!confirmPassword && confirmPassword !== password}/><button type="button" aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"} aria-pressed={showConfirm} onClick={() => setShowConfirm(!showConfirm)}>{showConfirm ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div><p id="password-match" className={confirmPassword === password ? "match-ok" : "form-error"} aria-live="polite">{confirmPassword ? confirmPassword === password ? "✓ Passwords match" : "✕ Passwords do not match" : ""}</p></>}
-      {error && <p role="alert" className="form-error">{error}</p>}<button className="primary-action auth-submit" type="submit" disabled={busy || (signup && (!confirmPassword || password !== confirmPassword))}>{busy ? "Please wait…" : signup ? "Create account" : "Log in"}<ArrowRight aria-hidden="true" size={18}/></button>
+      {connecting&&<div role="status"><p>Connecting to the match server...</p><p>The server may be waking up.</p><button type="button" onClick={()=>connection.current?.abort()}>Cancel</button></div>}
+      {error && <p role="alert" className="form-error">{error}</p>}{serverUnavailable&&!connecting&&<button type="button" onClick={()=>void checkServer()}>Retry connection</button>}<button className="primary-action auth-submit" type="submit" disabled={busy || connecting || (signup && (!confirmPassword || password !== confirmPassword))}>{busy ? "Please wait…" : signup ? "Create account" : "Log in"}<ArrowRight aria-hidden="true" size={18}/></button>
     </form><p className="auth-switch">{signup ? "Already have an account? " : "New to Krikbuzz? "}<a href={signup ? "/login" : "/signup"} onClick={e => link(e, signup ? "/login" : "/signup")}>{signup ? "Log in" : "Get started"}</a></p></section></main>;
   }
   return <main className="public-shell"><header className="public-nav">{brand}<div className="nav-actions"><a href="/login" onClick={e => link(e, "/login")}>Login</a><a className="nav-cta" href="/signup" onClick={e => link(e, "/signup")}>Get Started</a></div></header><section className="welcome"><div className="welcome-copy"><p className="eyebrow"><span className="live-dot"/> THE GAME, CLOSER</p><h1>Every ball has<br/><em>a story.</em></h1><p>Stay close to the game with a match centre built for fans. Follow the action, make your calls and share the moment.</p><div className="welcome-actions"><a className="primary-action" href="/signup" onClick={e => link(e, "/signup")}>Get Started <ArrowRight aria-hidden="true" size={19}/></a><a className="secondary-action" href="/login" onClick={e => link(e, "/login")}>Login</a></div><div className="welcome-note"><ShieldCheck size={16} aria-hidden="true"/> Your match-day companion</div></div><div className="pitch-art" aria-hidden="true"><div className="pitch-ring ring-one"/><div className="pitch-ring ring-two"/><div className="pitch-line"/><div className="cricket-ball"><span/></div><div className="art-tag"><CircleDot size={16}/> FOR THE LOVE OF CRICKET</div><Sparkles className="art-spark" size={25}/></div></section><footer className="public-footer"><span>MADE FOR THE MOMENTS THAT MATTER</span><span>© Krikbuzz Live</span></footer></main>;

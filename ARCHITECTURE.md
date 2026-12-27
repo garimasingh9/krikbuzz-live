@@ -23,6 +23,8 @@ Flyway migrations define `users`, `matches`, `balls`, `predictions`, `chat_messa
 
 Clients connect to `/ws?matchId=demo&since=LAST_SEQ`. The ball sequence increases per match across cycles. The server replays committed history, coordinates replay with buffered live notifications and checks for gaps; Redis carries published outbox events. Per-session bounded queues and reconciliation help with slow clients and missed notifications. Retries can produce duplicates, so sequence-aware consumers must tolerate them. Multi-instance failure recovery and ownership fencing need more testing.
 
+`/api/live` is process liveness and is intended for the Render platform check; `/api/health` checks PostgreSQL and Redis readiness and returns 503 if either is unavailable. Keeping these separate avoids restarting a healthy process solely because an external dependency is temporarily down. Readiness logs only dependency state transitions and does not print credentials or exception details.
+
 ## Predictions and security
 
 The server accepts a prediction for the next over, checks recorded deliveries under the match lock and enforces uniqueness in the database. Settlement sums recorded over runs including extras and awards 10 points for the exact bucket, 3 for an adjacent bucket and 0 otherwise; settlement and leaderboard event writes share the transaction. JWT authentication and server-side roles protect fan operations and admin simulation. Public match reads and the native WebSocket contract remain accessible. CORS uses explicit configured origins. Credentials belong in platform secret stores, not frontend bundles or Git.

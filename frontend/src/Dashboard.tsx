@@ -4,6 +4,7 @@ import type { Fan } from "./AuthApp";
 import "./styles/index.css";
 import { applyCommentary } from "./features/liveFeed";
 import { mergeMessages } from "./features/chat";
+import { reconnectDelay } from "./features/reconnect";
 const API = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const WS_BASE = new URL(API || window.location.origin, window.location.origin).origin.replace(/^http/, "ws");
 export type Ball = {
@@ -63,8 +64,10 @@ export function Dashboard({ token, fan, onLogout, onExpired }: { token: string; 
     let active = true;
     let ws: WebSocket;
     let timer: number;
+    let stableTimer: number;
     let snapshotSequence = 0;
     let connections = 0;
+    let reconnectAttempts = 0;
     setMatchState("loading");
     fetch(API + "/api/matches")
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
@@ -79,6 +82,7 @@ export function Dashboard({ token, fan, onLogout, onExpired }: { token: string; 
       );
       ws.onopen = () => {
         setOnline(true);
+        stableTimer=window.setTimeout(()=>{reconnectAttempts=0;},15000);
         if (connections++ > 0) {
           fetch(API + "/api/matches").then(r=>r.ok?r.json():Promise.reject()).then((list:Match[])=>{
             const latest=list.find(item=>item.id==="demo");
@@ -90,8 +94,10 @@ export function Dashboard({ token, fan, onLogout, onExpired }: { token: string; 
         }
       };
       ws.onclose = () => {
+        clearTimeout(stableTimer);
         setOnline(false);
-        if (active) timer = window.setTimeout(connect, 1200 + Math.random() * 900);
+        if (active && reconnectAttempts<10) timer = window.setTimeout(connect, reconnectDelay(reconnectAttempts++));
+        else if(active) setNotice("Live connection is offline. Use Retry live to reconnect.");
       };
       ws.onmessage = (e) => {
         const x = JSON.parse(e.data);
@@ -133,6 +139,7 @@ export function Dashboard({ token, fan, onLogout, onExpired }: { token: string; 
     return () => {
       active = false;
       clearTimeout(timer);
+      clearTimeout(stableTimer);
       ws?.close();
     };
   }, [retry]);

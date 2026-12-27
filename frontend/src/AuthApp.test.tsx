@@ -15,6 +15,7 @@ let calls: string[];
 let rejectSession: boolean;
 let failSession: boolean;
 let authMode: string;
+let authStatus: number;
 
 class FakeSocket {
   onopen: (() => void) | null = null;
@@ -50,11 +51,12 @@ async function submitAuth(signup = false) {
 
 beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  sessionStorage.clear(); history.replaceState({}, "", "/"); sockets = []; calls = []; rejectSession = false; failSession = false; authMode = "";
+  sessionStorage.clear(); history.replaceState({}, "", "/"); sockets = []; calls = []; rejectSession = false; failSession = false; authMode = ""; authStatus=200;
   vi.stubGlobal("WebSocket", FakeSocket);
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     calls.push(input);
-    if (input.includes("/api/auth/")) { authMode = input.endsWith("signup") ? "signup" : "login"; return response({ token: validToken(), user: fan }); }
+    if (input.endsWith("/api/health")) return response({status:"ok"});
+    if (input.includes("/api/auth/")) { authMode = input.endsWith("signup") ? "signup" : "login"; return authStatus===200?response({ token: validToken(), user: fan }):response({error:"Invalid credentials"},authStatus); }
     if (input.endsWith("/predictions")) { if (failSession) throw new Error("Offline"); return rejectSession ? response({}, 401) : response({ predictions: [] }); }
     if (input.endsWith("/api/matches")) return response([{ id: "demo", teamA: "Hawks", teamB: "Meteors", totalRuns: 42, wickets: 1, legalBalls: 30, status: "LIVE", currentInnings: 1, currentSequence: 0 }]);
     if (input.endsWith("/chat")) return response({ messages: [] });
@@ -68,6 +70,19 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe("public and protected authentication flow", () => {
+  it("does not replay an ambiguous authentication request and preserves inputs",async()=>{
+    history.replaceState({},"","/login");authStatus=503;await mount();await submitAuth();
+    expect(container.textContent).toContain("temporarily unavailable");
+    expect((container.querySelector("#auth-email") as HTMLInputElement).value).toBe("fan@example.test");
+    expect((container.querySelector("#auth-password") as HTMLInputElement).value).toBe("password123");
+    expect(calls.filter(x=>x.endsWith("/api/auth/login"))).toHaveLength(1);
+    await click("Retry connection");
+    expect(calls.filter(x=>x.endsWith("/api/auth/login"))).toHaveLength(1);
+  });
+  it("shows invalid credentials separately from an unavailable server",async()=>{
+    history.replaceState({},"","/login");authStatus=401;await mount();await submitAuth();
+    expect(container.textContent).toContain("Invalid credentials");expect(container.textContent).not.toContain("Retry connection");
+  });
   it("shows a public landing page without fetching match data or connecting a socket", async () => {
     await mount();
     expect(container.textContent).toContain("Every ball has");
