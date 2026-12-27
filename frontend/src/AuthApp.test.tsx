@@ -42,6 +42,7 @@ async function submitAuth(signup = false) {
   await act(async () => {
     if (signup) setInput("auth-name", "Test Fan");
     setInput("auth-email", "fan@example.test"); setInput("auth-password", "password123");
+    if (signup) setInput("auth-confirm", "password123");
   });
   await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
   await settle();
@@ -83,9 +84,26 @@ describe("public and protected authentication flow", () => {
     await mount(); await click(signup ? "Get Started" : "Login"); await submitAuth(signup);
     expect(authMode).toBe(signup ? "signup" : "login");
     expect(location.pathname).toBe("/dashboard"); expect(container.textContent).toContain("Test Fan");
+    expect(container.textContent).toContain(signup ? "Welcome to the arena, Test!" : "Welcome back, Test!");
+    await click("Skip animation");
     expect(container.textContent).toContain("42/1"); expect(sockets).toHaveLength(1);
     await click("Log out"); expect(location.pathname).toBe("/"); expect(sockets[0].closed).toBe(true);
     expect(sessionStorage.getItem("kb-token")).toBeNull(); expect(container.textContent).not.toContain("Leaderboard");
+  });
+  it("validates confirmation and keeps it out of the signup request", async () => {
+    history.replaceState({}, "", "/signup"); await mount();
+    await act(async () => { setInput("auth-name", "Test Fan"); setInput("auth-email", "fan@example.test"); setInput("auth-password", "password123"); setInput("auth-confirm", "wrong"); });
+    expect(container.textContent).toContain("Passwords do not match");
+    await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true })); });
+    expect(calls).toEqual([]);
+    await act(async () => { (container.querySelector('[aria-label="Show confirm password"]') as HTMLButtonElement).click(); });
+    expect((container.querySelector("#auth-confirm") as HTMLInputElement).type).toBe("text");
+    expect((container.querySelector("#auth-password") as HTMLInputElement).type).toBe("password");
+    await act(async () => { setInput("auth-confirm", "password123"); });
+    expect(container.textContent).toContain("Passwords match");
+    await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true })); }); await settle();
+    const authCall = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/signup"));
+    expect(JSON.parse(String(authCall?.[1]?.body))).toEqual({name:"Test Fan",email:"fan@example.test",password:"password123"});
   });
   it("redirects direct dashboard access to login without a session", async () => {
     history.replaceState({}, "", "/dashboard"); await mount();
