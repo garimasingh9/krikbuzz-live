@@ -60,7 +60,7 @@ class DeliveryRollbackPostgresTest {
         var ready=new CountDownLatch(2); var start=new CountDownLatch(1); var pool=Executors.newFixedThreadPool(2);
         try {
             Callable<Boolean> submit=()->{ ready.countDown(); if(!start.await(5,TimeUnit.SECONDS))throw new IllegalStateException("start timed out");
-                try { predictions.create("synthetic-fan",id,1,0,"0-5"); return true; } catch(IllegalStateException rejected) { return false; } };
+                try { predictions.create("synthetic-fan",id,1,1,"0-5"); return true; } catch(IllegalStateException rejected) { return false; } };
             var first=pool.submit(submit); var second=pool.submit(submit); assertTrue(ready.await(5,TimeUnit.SECONDS)); start.countDown();
             var results=List.of(first.get(10,TimeUnit.SECONDS),second.get(10,TimeUnit.SECONDS));
             assertEquals(1, results.stream().filter(Boolean::booleanValue).count());
@@ -84,18 +84,29 @@ class DeliveryRollbackPostgresTest {
         assertEquals(0,jdbc.queryForObject("select count(*) from balls where match_id=? and (striker_name is null or bowler_name is null)",Integer.class,id));
     }
 
-    @Test void predictionRacingFirstDeliveryCannotBeAcceptedAfterTheDelivery() throws Exception {
+    @Test void predictionIsLockedAfterInitialIllegalDelivery() {
         String id="ball-race-"+UUID.randomUUID();
-        jdbc.update("insert into matches(id,title,team_a,team_b,status,current_innings,current_sequence,match_cycle,total_runs,wickets,legal_balls,updated_at) values (?, 'test','a','b','LIVE',1,0,1,0,0,0,current_timestamp)",id);
-        var ready=new CountDownLatch(2); var start=new CountDownLatch(1); var pool=Executors.newFixedThreadPool(2);
+        jdbc.update("insert into matches(id,title,team_a,team_b,status,current_innings,current_sequence,match_cycle,total_runs,wickets,legal_balls,updated_at) values (?, 'test','a','b','LIVE',1,1,1,1,0,6,current_timestamp)",id);
+        jdbc.update("insert into balls(match_id,seq,match_cycle,innings,over_no,ball_number,runs,is_legal,is_wicket,commentary,created_at) values (?,1,1,1,1,1,1,false,false,'extra',current_timestamp)",id);
+        assertThrows(IllegalStateException.class,()->predictions.create("race-fan",id,1,1,"0-5"));
+    }
+
+    @Test void predictionWaitsForFirstTargetDeliveryTransactionAndThenLocks() throws Exception {
+        String id="lock-race-"+UUID.randomUUID();
+        jdbc.update("insert into matches(id,title,team_a,team_b,status,current_innings,current_sequence,match_cycle,total_runs,wickets,legal_balls,updated_at) values (?, 'test','a','b','LIVE',1,0,1,0,0,5,current_timestamp)",id);
+        var locked=new CountDownLatch(1);var release=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
         try {
-            var delivery=pool.submit(()->{ready.countDown();if(!start.await(5,TimeUnit.SECONDS))throw new IllegalStateException("start timed out");matches.delivery(id);return true;});
-            var prediction=pool.submit(()->{ready.countDown();if(!start.await(5,TimeUnit.SECONDS))throw new IllegalStateException("start timed out");try{predictions.create("race-fan",id,1,0,"0-5");return true;}catch(IllegalStateException locked){return false;}});
-            assertTrue(ready.await(5,TimeUnit.SECONDS));start.countDown();assertTrue(delivery.get(10,TimeUnit.SECONDS));boolean accepted=prediction.get(10,TimeUnit.SECONDS);
-            assertEquals(1,jdbc.queryForObject("select count(*) from balls where match_id=?",Integer.class,id));
-            assertEquals(accepted?1:0,jdbc.queryForObject("select count(*) from predictions where match_id=?",Integer.class,id));
-            if(accepted)assertEquals(1,jdbc.queryForObject("select count(*) from predictions p join balls b on b.match_id=p.match_id where p.match_id=? and p.created_at<=b.created_at",Integer.class,id));
-        } finally { start.countDown();pool.shutdownNow(); }
+            var writer=pool.submit(()->new TransactionTemplate(transactions).executeWithoutResult(status->{
+                jdbc.queryForObject("select id from matches where id=? for update",String.class,id);
+                jdbc.update("update matches set legal_balls=6,current_sequence=1 where id=?",id);
+                jdbc.update("insert into balls(match_id,seq,match_cycle,innings,over_no,ball_number,runs,is_legal,is_wicket,commentary,created_at) values (?,1,1,1,1,1,1,false,false,'extra',current_timestamp)",id);
+                locked.countDown();try {if(!release.await(10,TimeUnit.SECONDS))throw new IllegalStateException("timeout");}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}
+            }));
+            assertTrue(locked.await(10,TimeUnit.SECONDS));
+            var attempt=pool.submit(()->{try{predictions.create("race-fan",id,1,1,"0-5");return true;}catch(IllegalStateException e){return false;}});
+            release.countDown();writer.get(10,TimeUnit.SECONDS);assertFalse(attempt.get(10,TimeUnit.SECONDS));
+            assertEquals(0,jdbc.queryForObject("select count(*) from predictions where match_id=?",Integer.class,id));
+        } finally {release.countDown();pool.shutdownNow();}
     }
 
     @Test void adminSimulationIsAuthorizedAndExpiredOrFanTokensAreDenied() throws Exception {

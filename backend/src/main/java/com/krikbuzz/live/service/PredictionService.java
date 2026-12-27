@@ -21,7 +21,7 @@ public class PredictionService {
             throw new IllegalArgumentException("Invalid prediction");
         var m=matches.findForUpdate(id).orElseThrow(() -> new NoSuchElementException("Match not found"));
         int currentOver=m.legalBalls/6;
-        if (!"LIVE".equals(m.status) || innings!=m.currentInnings || over<currentOver ||
+        if (!"LIVE".equals(m.status) || innings!=m.currentInnings || over!=currentOver+1 ||
                 balls.existsByMatchIdAndMatchCycleAndInningsAndOver(id,m.matchCycle,innings,over))
             throw new IllegalStateException("That over is already locked");
         if(predictions.existsByUserIdAndMatchIdAndMatchCycleAndInningsAndOver(user,id,m.matchCycle,innings,over))

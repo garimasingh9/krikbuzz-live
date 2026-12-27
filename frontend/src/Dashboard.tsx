@@ -58,6 +58,7 @@ export function Dashboard({ token, fan, onLogout, onExpired }: { token: string; 
   const cursor = useRef(0);
   const cardRequest = useRef(0);
   const inningsRequest = useRef(0);
+  const historyRequest = useRef(0);
   useEffect(() => {
     let active = true;
     let ws: WebSocket;
@@ -137,11 +138,14 @@ export function Dashboard({ token, fan, onLogout, onExpired }: { token: string; 
   }, [retry]);
   useEffect(()=>{if(!celebration)return;const timer=window.setTimeout(()=>setCelebration(null),1800);return()=>clearTimeout(timer);},[celebration]);
   const refreshHistory = async (credential: string) => {
+    const requestId = ++historyRequest.current;
     if (!credential) { setHistory([]); return; }
     const response = await fetch(API + "/api/matches/demo/predictions", {headers:{Authorization:`Bearer ${credential}`}});
+    if (requestId !== historyRequest.current) return;
     if (response.status === 401) { onExpired(); return; }
     if (!response.ok) throw new Error("Prediction history unavailable.");
-    setHistory((await response.json()).predictions);
+    const data=await response.json();
+    if (requestId === historyRequest.current) setHistory(data.predictions);
   };
   useEffect(() => { refreshHistory(token).catch(() => setNotice("Prediction history unavailable.")); }, [token]);
   const refreshInnings = async () => {

@@ -15,14 +15,14 @@ class PredictionServiceTest {
   service.history("fan-a","demo");
   verify(predictions).findByUserIdAndMatchIdOrderByCreatedAtDesc("fan-a","demo");
  }
- @Test void currentOverAcceptsBeforeFirstDeliveryAndLocksAfterAnyDelivery() {
+ @Test void nextOverAcceptsBeforeFirstDeliveryAndLocksAfterAnyDelivery() {
   var predictions=mock(PredictionRepository.class);var matches=mock(MatchRepository.class);var balls=mock(BallRepository.class);var users=mock(UserRepository.class);
   var match=new Match("demo");match.legalBalls=6;
   when(matches.findForUpdate("demo")).thenReturn(Optional.of(match));when(predictions.save(any())).thenAnswer(i->i.getArgument(0));
   var service=new PredictionService(predictions,matches,balls,users);
-  assertEquals("6-10",service.create("fan","demo",1,1,"6-10").bucket);
-  when(balls.existsByMatchIdAndMatchCycleAndInningsAndOver("demo",1,1,1)).thenReturn(true);
-  assertThrows(IllegalStateException.class,()->service.create("other","demo",1,1,"0-5"));
+  assertEquals("6-10",service.create("fan","demo",1,2,"6-10").bucket);
+  when(balls.existsByMatchIdAndMatchCycleAndInningsAndOver("demo",1,1,2)).thenReturn(true);
+  assertThrows(IllegalStateException.class,()->service.create("other","demo",1,2,"0-5"));
   verify(matches,times(2)).findForUpdate("demo");
  }
  @Test void rejectsInvalidBucketsAndPastOvers() {
@@ -31,5 +31,6 @@ class PredictionServiceTest {
   var service=new PredictionService(predictions,matches,balls,users);
   assertThrows(IllegalArgumentException.class,()->service.create("fan","demo",1,2,"wrong"));
   assertThrows(IllegalStateException.class,()->service.create("fan","demo",1,1,"0-5"));
+  assertThrows(IllegalStateException.class,()->service.create("fan","demo",1,4,"0-5"));
  }
 }
