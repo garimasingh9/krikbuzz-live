@@ -3,6 +3,13 @@
 ## Current phase
 Final master-prompt continuation. This project is not complete.
 
+## Public submission audit
+- Public frontend and backend health returned HTTP 200. Browser landing and anonymous dashboard redirect were observed. Public CORS accepted the deployed origin, rejected an unrelated origin, and a WSS client received the next sequence. One synthetic fan remains in the public database after signup/login and role checks.
+- A second synthetic public fan completed browser signup, login, logout, bowling scorecard, Ask Match and prediction submission; scores and commentary updated in view. That fan and prediction remain in the public database. Browser chat, mobile widths, refresh and expiry remain unverified.
+- Public 120-second 50-client test: 48 independently checked committed events per client, zero missing/duplicates/out-of-order; a separate reconnecting client recovered four missed events and reached the next live sequence under load. Event-timestamp p50/p95/p99/max 133/392/1,377/1,585 ms; this is not commit latency and does not establish the one-second requirement. See `docs/test-results/public-submission-audit.md`.
+- Fresh isolated backend regression: 32 passed, none skipped. Frontend: 12 passed; production build passed. Full browser journeys, public AI approval and actual commit-latency instrumentation remain outstanding.
+- Both current Docker images built. Public WebSocket handshakes accepted the deployed frontend origin and rejected an unrelated origin. The latest public GitHub Actions run succeeded at `c50e4d4`, matching remote `main` at the time checked.
+
 ## Cloud deployment preparation
 - Neon pooled PostgreSQL connectivity was previously authenticated over TLS. Render CLI and Vercel dashboard authentication are available. Commit `d61eec6` was approved and pushed to `main`; the free Singapore Render blueprint was created for that revision, but its first sync is not approved. It requires seven manual values for database, Redis and CORS configuration. The Vercel project is not created; its API URL depends on the backend deployment.
 - Upstash OAuth is authorized, and the existing Singapore Redis database returned `PONG` in its console CLI. This does not yet verify application-to-Redis connectivity.
@@ -144,3 +151,5 @@ Final master-prompt continuation. This project is not complete.
 
 ## Remaining priorities
 Fix transactionally committed ball persistence and ordered replay buffering; implement cricket innings and prediction settlement; add black-box contract tests; wire real Redis and provider integrations; complete the UI and verify all builds, tests and load behavior. See `PROJECT_STATUS.md` for further gaps.
+
+- Premium match-centre redesign: frontend tests (14) and production build passed; focused MatchStatisticsServiceTest passed. Public landing page inspected locally. Authenticated responsive browser verification remains pending because the local backend was unreachable; production AI/chat was not exercised.

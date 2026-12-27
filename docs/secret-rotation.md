@@ -1,0 +1,13 @@
+# Credential rotation guide
+
+The prior pattern-based Git history scan identified known example/default locations, not a confirmed live credential leak. It cannot rule out unknown or encoded secrets. If any real secret is suspected exposed, treat it as compromised and rotate it; do not paste credentials, connection strings, tokens or screenshots containing them into chat or Git.
+
+Rotation changes live credentials and can interrupt the service. Before acting, identify every consumer, arrange a maintenance window or overlap where the provider supports it, and ensure access to the relevant provider dashboards. Do not reset or delete databases.
+
+1. **Neon database role:** In Neon, reset the affected role's password using the provider's secure workflow, then update the Render backend's `DB_PASSWORD` (and any other consumers) through their secret settings. Verify the backend health and a database-backed read after redeployment. Existing pooled sessions may remain open until they disconnect; follow [Neon's rotation guidance](https://neon.com/docs/security/security-overview).
+2. **Upstash Redis credentials:** Use the existing database's credential reset/rotation controls and update `REDIS_PASSWORD` and any other consumers in Render securely. Confirm TLS, Pub/Sub and rate limiting after redeployment. Resetting credentials can interrupt existing connections; follow [Upstash's credential guidance](https://upstash.com/docs/redis/features/credential-protection) for the account's actual plan and configuration. Do not enable paid features without approval.
+3. **JWT signing secret:** Generate a unique cryptographically random secret of at least 32 bytes using the deployment platform's secret mechanism, update `JWT_SECRET` in Render and redeploy. Existing sessions will become invalid unless a separately implemented key-overlap mechanism is used. Verify login and rejected expired/old tokens without sharing them.
+4. **Gemini key:** If compromised, revoke the affected key in its owning Google Cloud project and provision a replacement securely. Keep external requests disabled until the existing billing and security approvals are satisfied; never add the key to frontend settings.
+5. **GitHub or other service tokens:** Revoke affected tokens in the issuing service, replace only the consumers that need them, and review audit logs and permission scopes.
+
+After rotation, verify the deployed service without displaying secret values. GitHub recommends revoking or rotating a leaked secret first; rewriting history is a separate consequential operation and must not be done without coordination and approval. See [GitHub's guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).

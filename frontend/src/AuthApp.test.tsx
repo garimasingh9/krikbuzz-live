@@ -100,9 +100,12 @@ describe("public and protected authentication flow", () => {
   it("shows recorded batting and bowling data and discloses missing historical attribution", async () => {
     sessionStorage.setItem("kb-token", validToken()); sessionStorage.setItem("kb-fan", JSON.stringify(fan));
     history.replaceState({}, "", "/dashboard"); await mount();
+    await click("Scorecard");
     expect(container.textContent).toContain("Arin Shah"); expect(container.textContent).toContain("2 earlier deliveries");
     await click("Bowling"); expect(container.textContent).toContain("Omar Qureshi"); expect(container.textContent).toContain("12.00");
     await click("Innings 2"); expect(calls.some(path => path.endsWith("/scorecard?innings=2"))).toBe(true);
+    await click("Live Match"); await click("Scorecard"); expect(container.querySelector('button[aria-pressed="true"]')?.textContent).toContain("Scorecard");
+    expect(sockets).toHaveLength(1); expect(sockets[0].closed).toBe(false);
   });
   it("rejects expired and server-rejected sessions before connecting", async () => {
     sessionStorage.setItem("kb-token", token(Math.floor(Date.now()/1000)-1)); sessionStorage.setItem("kb-fan", JSON.stringify(fan));

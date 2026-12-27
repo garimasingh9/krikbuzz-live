@@ -19,7 +19,7 @@ public class MatchStatisticsService {
             Match m=matches.get(id);return "The current run rate is "+MatchService.rr(m.totalRuns,m.legalBalls)+".";
         }
         if(q.matches("^(how many wickets( have fallen| are down)?|wickets|wickets fallen)[?.!]*$")) {
-            Match m=matches.get(id);return m.wickets+" wickets have fallen.";
+            Match m=matches.get(id);return m.wickets+" wickets have fallen in "+battingTeam(m)+"'s current innings.";
         }
         if(q.matches("^(summarize|summarise|summary of)( the)? match( so far)?[?.!]*$")) {
             Match m=matches.get(id);return battingTeam(m)+" are "+m.totalRuns+"/"+m.wickets+" after "+MatchService.overs(m.legalBalls)+" overs in a simulated match.";

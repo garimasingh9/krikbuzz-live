@@ -3,6 +3,8 @@ package com.krikbuzz.live;
 import com.krikbuzz.live.service.MatchService;
 import com.krikbuzz.live.service.PredictionService;
 import com.krikbuzz.live.service.ScorecardService;
+import com.krikbuzz.live.security.JwtService;
+import com.krikbuzz.live.entity.User;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -10,22 +12,29 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @EnabledIfEnvironmentVariable(named="RUN_POSTGRES_TESTS", matches="true")
+@AutoConfigureMockMvc
 @SpringBootTest(properties={
         "spring.datasource.url=jdbc:postgresql://localhost:55432/krikbuzz_test",
         "spring.datasource.username=postgres", "spring.datasource.password=local-test-only",
         "spring.data.redis.port=56379",
-        "AI_EXTERNAL_REQUESTS_ENABLED=false", "AI_COMMENTARY_ENABLED=false", "AI_MODERATION_ENABLED=false",
+        "AI_EXTERNAL_REQUESTS_ENABLED=false", "AI_COMMENTARY_ENABLED=false", "AI_MODERATION_ENABLED=false", "krikbuzz.jwt-secret=isolated-test-signing-secret-with-at-least-32-bytes",
         "krikbuzz.simulator-enabled=false", "krikbuzz.redis-channel-prefix=krikbuzz-test-rollback"})
 class DeliveryRollbackPostgresTest {
     @Autowired MatchService matches;
     @Autowired PredictionService predictions;
     @Autowired ScorecardService scorecards;
+    @Autowired JwtService jwt;
+    @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactions;
 
@@ -87,5 +96,18 @@ class DeliveryRollbackPostgresTest {
             assertEquals(accepted?1:0,jdbc.queryForObject("select count(*) from predictions where match_id=?",Integer.class,id));
             if(accepted)assertEquals(1,jdbc.queryForObject("select count(*) from predictions p join balls b on b.match_id=p.match_id where p.match_id=? and p.created_at<=b.created_at",Integer.class,id));
         } finally { start.countDown();pool.shutdownNow(); }
+    }
+
+    @Test void adminSimulationIsAuthorizedAndExpiredOrFanTokensAreDenied() throws Exception {
+        String id="auth-"+UUID.randomUUID();
+        jdbc.update("insert into matches(id,title,team_a,team_b,status,current_innings,current_sequence,match_cycle,total_runs,wickets,legal_balls,updated_at) values (?, 'test','a','b','LIVE',1,0,1,0,0,0,current_timestamp)",id);
+        var admin=new User(UUID.randomUUID().toString(),"Admin","admin-"+UUID.randomUUID()+"@example.test","fixture-hash","ADMIN");
+        var fan=new User(UUID.randomUUID().toString(),"Fan","fan-"+UUID.randomUUID()+"@example.test","fixture-hash","FAN");
+        for(var user:List.of(admin,fan))jdbc.update("insert into users(id,name,email,password_hash,role,created_at) values (?,?,?,?,?,current_timestamp)",user.id,user.name,user.email,user.passwordHash,user.role);
+        String expired=new JwtService("isolated-test-signing-secret-with-at-least-32-bytes",-1).create(admin);
+        mvc.perform(post("/api/matches/{id}/simulate",id).header("Authorization","Bearer "+expired)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/matches/{id}/simulate",id).header("Authorization","Bearer "+jwt.create(fan))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/matches/{id}/simulate",id).header("Authorization","Bearer "+jwt.create(admin))).andExpect(status().isOk());
+        assertEquals(1,jdbc.queryForObject("select count(*) from balls where match_id=?",Integer.class,id));
     }
 }

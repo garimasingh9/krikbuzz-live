@@ -1,16 +1,16 @@
 # Requirements checklist
 
-| Area | Status | Implementation / verification |
-|---|---|---|
-| M1 auth and roles | Source implemented; unverified | `AuthController`, `JwtService`, `SecurityConfig` |
-| M2 simulator / scoring | Partial | PostgreSQL stored demo balls 1–11; one overs/run-rate unit test passed. Innings, restart, concurrency and full rules remain unverified. |
-| M3 WebSocket and replay | Partial | Captured high-water, paginated replay and match reconciliation implemented; five session unit tests and one local replay smoke test passed. Database concurrency, multi-instance, outage and load tests remain. |
-| M4 predictions | Partial | Isolated PostgreSQL test covers scoring, rollback and repeat settlement. Leaderboard events implemented but not end-to-end verified; concurrency and full ball transaction remain unverified. |
-| M5 moderated chat | Partial | One real chat message reached two local WebSocket clients. Distributed behavior, duplicate handling and AI moderation remain unverified or missing. |
-| M6 commentary / grounded ask | Partial | `gemini-flash-lite-latest` returned one real response, but provider is not wired to product features. Deterministic Ask Match handles a few score intents and refuses unsupported requests. |
-| G1 horizontal design | Partial | Redis chat limiter verified; outbox and Redis ball delivery smoke-tested on one instance. Coordination, replay safety and multi-instance testing remain missing. |
-| G2 innings summaries | Not completed | — |
-| M7 responsive accessibility | Source implemented; browser unverified | `frontend/src/main.tsx`, `index.css` |
-| Bonus PWA / voice | Voice source implemented; PWA not completed | `frontend/src/main.tsx` |
+Statuses reflect the evidence in the [public audit](docs/test-results/public-submission-audit.md) and [evaluation report](FINAL_EVALUATION_REPORT.md); partially verified does not mean every acceptance criterion has passed.
 
-Verification results are updated in `docs/TESTING.md` after test execution.
+| Requirement | Status | Evidence or remaining gap |
+| --- | --- | --- |
+| Auth and roles | PARTIALLY VERIFIED | Public signup/login/logout and fan admin denial passed; admin and expiry need verification. |
+| Live feed and cricket data | PARTIALLY VERIFIED | Live browser updates and a current scorecard comparison passed; all cricket rules and historical data remain unverified. |
+| Ordered WebSocket and replay | PARTIALLY VERIFIED | Public 50-client committed-range and concurrent reconnect passed; commit latency and one-second target remain unproven. |
+| Predictions and leaderboard | PARTIALLY VERIFIED | Browser prediction and local settlement/event observed; full deployed race and settlement coverage remains. |
+| Chat | PARTIALLY VERIFIED | Two-client delivery and rate limiting previously tested locally; deployed moderation and browser chat remain unverified. |
+| AI commentary, Ask and moderation | BLOCKED | Deterministic Ask works; external AI needs security approval and billing verification. |
+| Responsive accessibility | PARTIALLY VERIFIED | Landing and desktop browser journey observed; required mobile widths and accessibility audit remain. |
+| Isolated engineering tests | PARTIALLY VERIFIED | 32 backend and 12 frontend tests passed; not all API contracts and production failure paths are covered. |
+| AI innings highlights | NOT IMPLEMENTED | A deterministic recorded-delivery summary exists; verified AI-generated three-highlight summaries do not. |
+| PWA, offline and multi-instance | NOT VERIFIED | Installation, offline scorecards, fencing and failover are not established. |

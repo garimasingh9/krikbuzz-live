@@ -2,12 +2,15 @@
 
 A simulated cricket match centre with a public landing page and an authenticated React dashboard. A Spring Boot service persists deliveries, publishes updates through Redis and serves ordered native WebSocket replay. The demo is fictional and is not a production cricket data feed.
 
+Live preview: [frontend](https://krikbuzz-live-black-theta.vercel.app/) · [backend health](https://krikbuzz-live-api-7nsm.onrender.com/api/health). The free backend may sleep when idle; see [Render's free-service documentation](https://render.com/docs/free).
+
 ## What has been verified
 
 - Local API journeys covered signup, login, two-client chat, chat rate limiting, prediction submission and settlement, and a matching leaderboard event. The test accounts and records were retained in the development database.
 - A local 120-second test kept 50 WebSocket clients connected. Each received the independently read range of 48 committed deliveries with no observed gaps, duplicates or ordering errors. Event-timestamp-to-receipt p50/p95/p99/max was 145/266/271/271 ms. This is **not** a commit-to-receipt measurement or a production benchmark. See [test evidence](docs/test-results/final-functional-continuation.md).
 - A later local run observed a separate reconnecting client recover three missed deliveries while 50 other clients stayed connected; replay-to-live transition was not established in that run. On the updated simulator, the local scorecard returned player-attributed second-innings data.
-- Frontend component tests cover route protection and session behavior using mocked HTTP/WebSockets. Real-browser, mobile, accessibility and public deployment verification remain incomplete. There are no verified application screenshots in this repository; [manual verification steps](docs/manual-browser-verification.md) explain how to capture genuine screenshots without private data.
+- A public 120-second run delivered all 48 independently checked committed events to 50 clients, with no observed gaps, duplicates or ordering errors; an additional reconnecting client recovered four missed events and reached the next live sequence. Event-timestamp-to-receipt p50/p95/p99/max was 133/392/1,377/1,585 ms. This is not commit-to-receipt latency, and the one-second target is not established. See [public test evidence](docs/test-results/public-submission-audit.md).
+- Frontend component tests cover route protection and session behavior using mocked HTTP/WebSockets. A synthetic public browser journey covered signup, login, logout, live dashboard, bowling scorecard, Ask Match and prediction submission. Mobile, accessibility and the remaining browser journeys are unverified. There are no verified application screenshots in this repository; [manual verification steps](docs/manual-browser-verification.md) explain how to capture genuine screenshots without private data.
 
 The [evaluation report](FINAL_EVALUATION_REPORT.md) lists remaining mandatory and deployment blockers. AI requests are disabled in the supplied Compose configuration; existing moderation is not authorized to transmit user chat to an external model under the current project restrictions.
 
