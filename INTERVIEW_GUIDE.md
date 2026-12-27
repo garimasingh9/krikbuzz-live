@@ -32,3 +32,5 @@ This project is a fictional cricket demo. Use the [public audit](docs/test-resul
 28. **What was actually measured?** A public two-minute 50-client run observed 48 checked committed events per client without gaps; event-timestamp p99/max were 1,377/1,585 ms, not commit latency.
 29. **What are the free-hosting limits?** Idle Render free services spin down, so the simulator cannot be assumed always active; quotas and cold starts require operational planning.
 30. **What are the main tables?** `matches`, `balls`, `predictions`, `users`, `chat_messages`, `outbox_events` and commentary job/usage tables; Flyway migrations define the actual schema.
+
+Latest evidence: local tests cover next-over validation, duplicate submission, transaction rollback, settlement and an initial illegal delivery. A public 50-client retry did not connect because the backend returned 502; do not present it as a successful latency test. AI highlights and live Gemini verification remain outstanding.

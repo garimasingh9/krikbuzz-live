@@ -15,3 +15,5 @@ The public demo is reachable, but it is not yet verified as a complete company s
 | Bonuses | NOT VERIFIED | PWA/offline recovery, notifications, simulator fencing and multi-instance failover are not established. |
 
 The current [evaluation report](FINAL_EVALUATION_REPORT.md) and [progress record](PROGRESS.md) distinguish verified observations from remaining work.
+
+Latest continuation: local prediction validation and display changes passed unit and isolated integration tests; the public backend returned 502 or timed out during verification. These local changes have not yet been verified on the public deployment. AI provider verification and innings highlights remain outstanding.

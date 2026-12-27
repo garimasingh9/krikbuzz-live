@@ -14,3 +14,5 @@ Statuses reflect the evidence in the [public audit](docs/test-results/public-sub
 | Isolated engineering tests | PARTIALLY VERIFIED | 32 backend and 12 frontend tests passed; not all API contracts and production failure paths are covered. |
 | AI innings highlights | NOT IMPLEMENTED | A deterministic recorded-delivery summary exists; verified AI-generated three-highlight summaries do not. |
 | PWA, offline and multi-instance | NOT VERIFIED | Installation, offline scorecards, fencing and failover are not established. |
+
+Latest continuation: next-over and settlement checks passed against isolated PostgreSQL; public verification is blocked by backend 502/timeouts. A new Redis quota concurrency check passed in isolation. AI highlights and live provider verification remain open.
